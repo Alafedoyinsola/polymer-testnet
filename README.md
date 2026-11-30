@@ -1,10 +1,23 @@
-# ⛓️🔗⛓️ Template for IBC enabled Solidity contracts
+# ⛓️🔗⛓️ Polymer Testnet: IBC-enabled Solidity contracts
 
-This repo provides a starter project to build [IBC](https://github.com/cosmos/ibc) enabled Solidity contracts that connect rollups to one another Polymer Hub, through the [vIBC core contracts](https://github.com/open-ibc/vibc-core-smart-contracts).
+> **About this repository:** this is a personal working copy of Polymer Labs' [`ibc-app-solidity-template`](https://github.com/open-ibc/ibc-app-solidity-template), set up to take part in the Polymer public testnet (March 2024). It contains the template's example **x-counter** app unchanged, and `config.json` still holds the template's placeholder addresses, so nothing has been deployed from this copy yet. The guide below is the upstream template's documentation, lightly edited. For the maintained version, use the upstream repository.
+>
+> The dispatcher and Universal Channel middleware addresses in `.env.example` date from 5 March 2024 and may no longer be current. Check the [Polymer docs](https://docs.polymerlabs.org/docs/build/supp-networks) before deploying.
 
-The repository is a _GitHub template_ repository so you can click "Use this template" to create your own project repository without having the entire commit history of the template.
+This project builds [IBC](https://github.com/cosmos/ibc)-enabled Solidity contracts that connect rollups to one another through the Polymer Hub, using the [vIBC core contracts](https://github.com/open-ibc/vibc-core-smart-contracts). It supports both Hardhat and Foundry.
 
-![GitHub template](./img/gh_template.png)
+## 🗂️ Repository layout
+
+| Path | Contents |
+|---|---|
+| `contracts/XCounterUC.sol`, `contracts/XCounter.sol` | Example x-counter app for universal and custom IBC channels |
+| `contracts/base/` | `UniversalChanIbcApp`, `CustomChanIbcApp` and `GeneralMiddleware` base contracts |
+| `contracts/arguments.js` | Extra constructor arguments per contract type |
+| `scripts/` | `deploy.js`, `send-packet.js`, `send-universal-packet.js` (helpers in `scripts/private/`) |
+| `Justfile` | `just` recipes that wrap the scripts and update the config |
+| `config.json`, `config/alt-config.json` | Deployment, channel and packet configuration |
+| `ibc.json` | Connection and universal channel IDs per client |
+| `lib/` | Git submodules: `vibc-core-smart-contracts`, `forge-std` |
 
 ## 📚 Documentation
 
@@ -19,7 +32,7 @@ The repo is **compatible with both Hardhat and Foundry** development environment
 - Have [Foundry](https://book.getfoundry.sh/getting-started/installation) installed (Hardhat will be installed when running `npm install`)
 - Have [just](https://just.systems/man/en/chapter_1.html) installed (recommended but not strictly necessary)
 
-You'll need some API keys from third party's:
+You'll need some API keys from third parties:
 - [Optimism Sepolia](https://optimism-sepolia.blockscout.com/account/api-key) and [Base Sepolia](https://base-sepolia.blockscout.com/account/api-key) Blockscout Explorer API keys
 - Have an [Alchemy API key](https://docs.alchemy.com/docs/alchemy-quickstart-guide) for OP and Base Sepolia
 
@@ -39,7 +52,7 @@ to install the [vIBC core smart contracts](https://github.com/open-ibc/vibc-core
 
 Additionally Hardhat will be installed as a dev dependency with some useful plugins. Check `package.json` for an exhaustive list.
 
-> Note: In case you're experiencing issues with dependencies using the `just install` recipe, check that all prerequisites are correctly installed. If issues persist with forge, try to do the individual dependency installations...
+> Note: if `just install` fails, check that all prerequisites are installed. If issues persist with forge, run the two steps of the recipe individually: `npm install`, then `forge install --shallow`.
 
 ## ⚙️ Set up your environment variables
 
@@ -75,15 +88,15 @@ The account associated with your private key must have both Base Sepolia and Opt
 
 ## 🏃🏽🏃🏻‍♀️ Quickstart
 
-The project comes with a built-in dummy application called x-counter (which syncrhonizes a counter across two contracts on remote chains). You can find the contracts in the `/contracts` directory as XCounterUC.sol and XCounter.sol (the former when using the universal channel, the latter when creating a custom IBC channel).
+The project comes with a built-in dummy application called x-counter (which synchronizes a counter across two contracts on remote chains). You can find the contracts in the `/contracts` directory as XCounterUC.sol and XCounter.sol (the former when using the universal channel, the latter when creating a custom IBC channel).
 
 ### Universal channels
 
 The easiest way to get onboarded is to use Universal channels. A universal channel is an IBC channel where the port is owned by Polymer's Universal channel middleware contracts on each chain.
 
-When a user deploys a Universal channel compatible contract (this means inheriting the [UniversalChanIbcApp](./contracts/base/UniversalChanIbcApp.sol) base contract), it will be able to connect to the Universal Channel middleware, define Universal packets which will then be wrapped into an IBC packet by the Universal Channel Handler and unwrapped by its counterpart on the destination chain (rollup). The Universal channel middleware on the destination will then unwrap the IBC packet and send the data through to you application on the destination.
+When a user deploys a Universal channel compatible contract (this means inheriting the [UniversalChanIbcApp](./contracts/base/UniversalChanIbcApp.sol) base contract), it will be able to connect to the Universal Channel middleware, define Universal packets which will then be wrapped into an IBC packet by the Universal Channel Handler and unwrapped by its counterpart on the destination chain (rollup). The Universal channel middleware on the destination will then unwrap the IBC packet and send the data through to your application on the destination.
 
-Find out more about uinversal channels in the [documenation](https://docs.polymerlabs.org/docs/build/ibc-solidity/universal-channel).
+Find out more about universal channels in the [documentation](https://docs.polymerlabs.org/docs/build/ibc-solidity/universal-channel).
 
 The configuration file that comes as default in the template repository, allows to quickly send a packet by running:
 
@@ -99,7 +112,7 @@ Check if the packet got through on the [Polymer IBC explorer](https://sepolia.po
 
 ### Custom IBC channel
 
-There's also a just recipe that quickly enables to try to send packets over a custom IBC channel. Custom IBC channel require a channel hanshake to open a private IBC channel (which can take a while depending on the client latency) but then give complete control over a private IBC channel that enables fault isolation from other applications, compared to unviersal channels.
+There's also a just recipe that quickly enables to try to send packets over a custom IBC channel. Custom IBC channels require a channel handshake to open a private IBC channel (which can take a while depending on the client latency) but then give complete control over a private IBC channel that enables fault isolation from other applications, compared to universal channels.
 
 To have your application be compatible with custom IBC channels, have it inherit the [CustomChanIbcApp](./contracts/base/CustomChanIbcApp.sol) base contract.
 
@@ -145,17 +158,15 @@ A complete walkthrough on how to develop these contracts is provided in the [off
 
 ## 🕹️ Interaction with the contracts
 
-When the contracts are ready, you can go ahead and interact with the contracts through scripts. There is a Justfile to for the most common commands, with the underlying scripts in the /scripts folder.
+When the contracts are ready, you can go ahead and interact with the contracts through scripts. There is a Justfile for the most common commands, with the underlying scripts in the /scripts folder.
 
-The `/private` folder within the scripts folder has scripts that you're unlikely to need to touch. The only scripts you'll (potentially) be interacting with are:
-
-There's three types of default scripts in the project:
+The `/private` folder within the scripts folder has scripts that you're unlikely to need to touch. There are three types of default scripts you may interact with:
 
 - The `deploy.js` allows you to deploy your application contract. You may want to add additional deployment logic to the Hardhat script.
 - In the `/contracts` folder you'll find `arguments.js` to add your custom constructor arguments for automated deployment with the `deploy.js` script.
-- The `send-packet.js` script sends packets over an existing custom channel, and `send-universal-packet.js` is specifically for sending packets over a universal channel. You might want to add additional logic before or after sending the packet to cusotmize your application.
+- The `send-packet.js` script sends packets over an existing custom channel, and `send-universal-packet.js` is specifically for sending packets over a universal channel. You might want to add additional logic before or after sending the packet to customize your application.
 
-For most of the actions above and more, there are just recipes that combine related logic and update the configuation file in an automated way.
+For most of the actions above and more, there are just recipes that combine related logic and update the configuration file in an automated way.
 
 > **Note**: These are the default scripts provided. They provide the most generic interactions with the contracts to deploy, create channels and send packets. For more complicated use cases you will want to customize the scripts to your use case. See [advanced usage](#🦾-advanced-usage) for more info.
 
@@ -229,7 +240,7 @@ Check out the [channel tab in the explorer](https://sepolia.polymer.zone/channel
 
 ### Send packets
 
-Finally Run:
+Finally, run:
 
 ```bash
 # Usage: just send-packet
@@ -281,7 +292,7 @@ An overview of the different clients can be found in `ibc.json`:
 
 ## 🦾 Advanced usage
 
-For advanced users, there's multiple custimizations to follow. These includes configuring the config.json manually and/or running the scripts without using just.
+For advanced users, there's multiple customizations to follow. These includes configuring the config.json manually and/or running the scripts without using just.
 
 For example, the last action to send a packet on a universal channel could be executed with this command:
 
@@ -291,22 +302,10 @@ npx hardhat run scripts/send-universal-packet.js --network base
 
 To send a universal packet from the contract specified in the config.sendUniversalPacket field in the config.
 
-## 🤝 Contributing
+## 🤝 Contributing and support
 
-We welcome and encourage contributions from our community! Here’s how you can contribute.
+This copy is not maintained as a general-purpose template. To contribute to the template itself, open issues or pull requests on [open-ibc/ibc-app-solidity-template](https://github.com/open-ibc/ibc-app-solidity-template). For questions about Polymer, see the [Polymer documentation](https://docs.polymerlabs.org) and the [Polymer developer forum](https://forum.polymerlabs.org).
 
-Take a look at the open issues. If there's an issue that has the _help wanted_ label or _good first issue_, those are up for grabs. Assign yourself to the issue so people know you're working on it.
+## 📄 License
 
-Alternatively you can open an issue for a new idea or piece of feedback.
-
-When you want to contribute code, please follow these steps:
-
-1. **Fork the Repository:** Start by forking this repository.
-2. **Apply the improvements:** Want to optimize something or add support for additional developer tooling? Add your changes!
-3. **Create a Pull Request:** Once you're ready and have tested your added code, submit a PR to the repo and we'll review as soon as possible.
-
-## 💡 Questions or Suggestions?
-
-Feel free to open an issue for questions, suggestions, or discussions related to this repository. For further discussion as well as a showcase of some community projects, check out the [Polymer developer forum](https://forum.polymerlabs.org).
-
-Thank you for being a part of our community!
+MIT, as declared by the upstream template in `package.json` (author: Polymer Labs).
